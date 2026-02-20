@@ -13,7 +13,7 @@ def extract_with_pypdf(image_path: str) -> KYCExtractedData:
     extracted_text = ""
     
     try:
-        # 1. Convert Image to PDF (Independent of Tesseract)
+        # 1. Convert Image to PDF
         with open(temp_pdf, "wb") as f:
             f.write(img2pdf.convert(image_path))
         
@@ -26,7 +26,7 @@ def extract_with_pypdf(image_path: str) -> KYCExtractedData:
         if os.path.exists(temp_pdf):
             os.remove(temp_pdf)
 
-        # 4. Standardized Regex Logic (The "Contract")
+        # 4. Standardized Regex Logic 
         # DOB Normalization: Forces --/--/YYYY format
         dob_pattern = r'(\d{2}/\d{2}/\d{4})|Year of Birth\s?:\s?(\d{4})|(\d{4})'
         dob_match = re.search(dob_pattern, extracted_text, re.IGNORECASE)

@@ -32,8 +32,7 @@ def extract_with_tesseract(image_path: str, use_preprocessing: bool = True) -> K
             img_to_ocr = Image.open(image_path)
             method_label = "tesseract_raw"
 
-        # 3. OCR Execution - Indented under try
-        # We use the config you already established
+        # 3. OCR Execution 
         raw_text = pytesseract.image_to_string(img_to_ocr, config='--psm 3')
 
         # --- KEEP YOUR EXISTING REGEX LOGIC BELOW UNCHANGED ---

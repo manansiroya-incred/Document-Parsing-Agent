@@ -15,7 +15,6 @@ def encode_image(image_path):
 def extract_with_groq(image_path: str) -> KYCExtractedData:
     base64_image = encode_image(image_path)
     
-    # Updated model ID to Llama 4 Scout (Current for 2026)
     MODEL_ID = "meta-llama/llama-4-scout-17b-16e-instruct"
 
     prompt = """

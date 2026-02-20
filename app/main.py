@@ -5,8 +5,10 @@ from app.services.tesseract import extract_with_tesseract
 from app.services.pyPDF import extract_with_pypdf
 from app.services.groq import extract_with_groq
 from app.utils.evaluator import evaluate_results  
+# from app.services.local_vlm import LocalVLMService
 
 app = FastAPI(title="KYC Comparative Analysis API")
+# local_vlm = LocalVLMService()
 
 TEMP_DIR = "data/raw"
 os.makedirs(TEMP_DIR, exist_ok=True)
@@ -42,15 +44,25 @@ async def extract_and_compare(file: UploadFile = File(...)):
         # --- UNIT: AWS Textract ---
         # aws_out = extract_with_aws(temp_path)
         # comparison_results.append(aws_out)
-        # --- UNIT: Grq ---
+        # --- UNIT: Groq ---
         groq_out = extract_with_groq(temp_path)
         comparison_results.append(groq_out)
 
+        # --- UNIT: Local VLM - Qwen --- (compatibility issues with Qwen2.5-VL-3B-Instruct-openvino-int4)
+        # local_out = local_vlm.extract_aadhar_data(temp_path)
+        # comparison_results.append(local_out)
+
+        report = evaluate_results(
+            model_results=comparison_results, 
+            ground_truth_path="data/ground_truth.json", 
+            filename=file.filename
+        )
         # 3. Final Comparison Output
         # Returns all independent results in a single list for the final benchmarking
         return ComparisonResponse(
             filename=file.filename,
-            results=comparison_results
+            results=comparison_results,
+            evaluation=report
         )
 
     except Exception as e:

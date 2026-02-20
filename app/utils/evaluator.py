@@ -1,4 +1,3 @@
-# WIP: This file is currently under development to compare accuracy results.
 from jiwer import cer, wer
 from app.schemas import KYCExtractedData
 import json
@@ -23,12 +22,11 @@ def evaluate_results(model_results: list[KYCExtractedData], ground_truth_path: s
     with open(ground_truth_path, 'r') as f:
         gt_data = json.load(f)
     
-    # --- UPDATED LOOKUP LOGIC ---
-    # Since your JSON uses filenames as KEYS, we access it directly.
+    # Since JSON uses filenames as KEYS, we access it directly.
     gt = gt_data.get(filename)
     
     if not gt:
-        # Debug print to help you see why it might fail (e.g. space in filename)
+        # Debug print 
         print(f"DEBUG: Could not find '{filename}' in keys: {list(gt_data.keys())[:2]}...")
         return [] # Return empty list if not found
 
@@ -40,13 +38,15 @@ def evaluate_results(model_results: list[KYCExtractedData], ground_truth_path: s
         # Compare ID
         id_cer, _ = calculate_metrics(result.id_number, gt.get("id_number", ""))
         
+        name_acc_raw = (1 - name_cer) * 100
+        id_acc_raw = (1 - id_cer) * 100
+
         evaluation_report.append({
             "method": result.method,
             "metrics": {
-                # Accuracy = 1 - Error Rate
-                "name_accuracy": f"{round((1 - name_cer) * 100, 2)}%",
-                "id_accuracy": f"{round((1 - id_cer) * 100, 2)}%",
-                "combined_error_rate": name_cer
+                "name_accuracy": f"{max(0, round(name_acc_raw, 2))}%",
+                "id_accuracy": f"{max(0, round(id_acc_raw, 2))}%",
+                "raw_cer": round(name_cer, 4)
             }
         })
     
