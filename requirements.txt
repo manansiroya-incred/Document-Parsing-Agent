@@ -15,3 +15,12 @@ jiwer               # To calculate WER (Word Error Rate) for accuracy
 img2pdf             # To convert images to PDF for pypdf processing
 groq
 opencv-python         # For advanced image preprocessing 
+openvino              # For running the Qwen model locally
+openvino-tokenizers      # For tokenization with the Qwen model
+openvino-genai
+huggingface_hub       # To download models from Hugging Face
+transformers
+qwen-vl-utils
+pillow
+torch
+torchvision
