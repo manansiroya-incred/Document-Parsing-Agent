@@ -1,26 +1,21 @@
-fastapi             
-uvicorn             
-pydantic          
-pandas  
-python-multipart    # To handle file uploads in FastAPI
-pypdf               
-pytesseract
-tesseract         
-boto3               # AWS SDK (for Textract)
-google-generativeai 
-python-dotenv       
-pandas              
-Levenshtein         # To calculate string similarity (Accuracy)
-jiwer               # To calculate WER (Word Error Rate) for accuracy
-img2pdf             # To convert images to PDF for pypdf processing
-groq
-opencv-python         # For advanced image preprocessing 
-openvino              # For running the Qwen model locally
-openvino-tokenizers      # For tokenization with the Qwen model
-openvino-genai
-huggingface_hub       # To download models from Hugging Face
-transformers
-qwen-vl-utils
+fastapi
+uvicorn
+pydantic
+python-multipart
+python-dotenv
+
+# Core vision + OCR
+opencv-python
+numpy
 pillow
-torch
-torchvision
+paddlepaddle
+paddleocr
+
+# Cloud VLM
+google-generativeai
+
+# PDF support (requires Poppler for PDF->image on Windows)
+pdf2image
+
+# Optional: digital-text PDF extraction (useful when PDF is not scanned)
+pypdf

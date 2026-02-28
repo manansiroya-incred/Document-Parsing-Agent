@@ -1,0 +1,23 @@
+# Legacy benchmarking dependencies for the old `app/` harness.
+#
+# Install only if you want to run `/benchmark` with the legacy extractors:
+#
+#   python -m pip install -r requirements-legacy-benchmark.txt
+
+pytesseract
+img2pdf
+groq
+jiwer
+Levenshtein
+boto3
+
+# local VLM experiment (kept for reference; heavy)
+openvino
+openvino-tokenizers
+openvino-genai
+huggingface_hub
+transformers
+qwen-vl-utils
+torch
+torchvision
+
