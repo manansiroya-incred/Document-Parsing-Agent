@@ -11,11 +11,21 @@ def extract_dob_from_text(text: str) -> Optional[str]:
     return normalize_dob_to_ddmmyyyy(text)
 
 
+_NAME_HEADERS = {
+    "government", "india", "unique", "identification", "authority",
+    "income", "tax", "department", "male", "female", "purus", "mahila",
+    "www", "uidai", "gov", "help",
+}
+_GENDER_WORDS = {"male", "female", "purus", "mahila"}
+_URL_PATTERN = re.compile(r"\.(gov|in|com)\b", re.IGNORECASE)
+
+
 def extract_name_heuristic(ocr: OCRResult) -> Optional[str]:
     """
-    Lightweight heuristic: choose a shortish alphabetic line that isn't a header.
+    Lightweight heuristic: choose a shortish alphabetic line that isn't a header, URL, or gender.
+    Prefers lines with higher OCR confidence when multiple candidates exist.
     """
-    headers = {"government", "india", "unique", "identification", "authority", "income", "tax", "department"}
+    candidates: list[tuple[str, float]] = []
     for line in ocr.lines:
         s = (line.text or "").strip()
         if not s:
@@ -25,10 +35,19 @@ def extract_name_heuristic(ocr: OCRResult) -> Optional[str]:
         words = [w for w in s.split() if w]
         if not (1 <= len(words) <= 5):
             continue
-        if any(h in s.lower() for h in headers):
+        lower = s.lower()
+        if any(h in lower for h in _NAME_HEADERS):
             continue
-        return s
-    return None
+        if "www." in lower or _URL_PATTERN.search(lower):
+            continue
+        if len(words) == 1 and words[0].lower() in _GENDER_WORDS:
+            continue
+        candidates.append((s, line.confidence))
+    if not candidates:
+        return None
+    # Prefer higher-confidence line when multiple candidates
+    candidates.sort(key=lambda x: x[1], reverse=True)
+    return candidates[0][0]
 
 
 def extract_address_block(ocr: OCRResult) -> Optional[str]:

@@ -1,9 +1,9 @@
-from __future__ import annotations
-
 import os
 import shutil
 import uuid
 from pathlib import Path
+
+from typing import List
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from dotenv import load_dotenv
@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from kyc_agent.api.models import BenchmarkResponse, ParseResponse
 from kyc_agent.pipeline.agent import KYCAgent
 from kyc_agent.pipeline.logging import log_parse_result
+from kyc_agent.pipeline.schemas import kyc_document_to_public_fields
 from kyc_agent.pipeline.storage import ResultStore, StorageConfig
 
 
@@ -31,7 +32,14 @@ def health():
 
 
 @app.post("/parse", response_model=ParseResponse)
-async def parse(file: UploadFile = File(...)):
+async def parse(file: UploadFile = File(..., description="Single image or PDF")):
+    """
+    Primary KYC parse endpoint.
+
+    For now we accept a single uploaded file (image/PDF). Multi-image
+    front+back merging is handled at a higher level by making multiple
+    calls if needed.
+    """
     request_id = str(uuid.uuid4())
 
     extension = Path(file.filename).suffix.lower()
@@ -43,10 +51,11 @@ async def parse(file: UploadFile = File(...)):
             shutil.copyfileobj(file.file, buffer)
 
         agent = KYCAgent()
-        result = agent.parse(str(temp_path), original_filename=file.filename, request_id=request_id)
+        internal = agent.parse(str(temp_path), original_filename=file.filename, request_id=request_id)
+        result = kyc_document_to_public_fields(internal)
         store = ResultStore(StorageConfig(results_dir=RESULTS_DIR))
-        store.write_jsonl(result)
-        log_parse_result(result)
+        store.write_jsonl(internal)
+        log_parse_result(internal)
         return ParseResponse(request_id=request_id, result=result)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

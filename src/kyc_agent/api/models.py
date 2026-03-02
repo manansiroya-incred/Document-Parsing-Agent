@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from kyc_agent.pipeline.schemas import KYCParsedDocument
+from kyc_agent.pipeline.schemas import PublicKYCFields
 
 
 class ParseResponse(BaseModel):
     request_id: str = Field(..., description="Unique request identifier")
-    result: KYCParsedDocument
+    result: PublicKYCFields
 
 
 class BenchmarkResponse(BaseModel):

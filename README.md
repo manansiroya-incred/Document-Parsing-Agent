@@ -1,138 +1,205 @@
-# KYC Document Parsing Agent (Aadhaar + PAN)
+# Document Parsing Agent
 
-Production-oriented KYC document parsing agent that extracts **structured JSON** from Indian KYC documents (Aadhaar and PAN) with:
-- **Strict validation** for identifiers (Aadhaar Verhoeff, PAN regex)
-- **Semantic date matching** (normalize to `DD-MM-YYYY`)
-- **Address extraction** (Aadhaar back)
-- **Rotation/orientation handling**
-- **Field-level confidence** computed from OCR + validation + agreement
-- **PII-safe logging** (masked IDs; no raw OCR text by default)
-- **Duplicate detection** (image hash + extracted-ID tags)
+## 1. Big-picture Overview
+This repository is a KYC (Know Your Customer) document parsing agent specifically designed for Indian Aadhaar and PAN cards. [cite_start]Rather than a simple OCR script, it is structured as a robust pipeline/agent that handles the entire lifecycle of document processing[cite: 1]:
 
-This repository started as a benchmarking sandbox. It now contains a clean `src/` package layout for the agent, while keeping the legacy benchmarking components for regression testing.
+- [cite_start]**Ingestion**: Accepts images or PDF files[cite: 1].
+- [cite_start]**Classification**: Automatically identifies the KYC document type[cite: 1].
+- [cite_start]**Extraction**: Utilizes Gemini for structured JSON extraction[cite: 1].
+- [cite_start]**Validation**: Applies strict deterministic rules for critical fields (e.g., Aadhaar Verhoeff, PAN regex)[cite: 1].
+- [cite_start]**Deduplication**: Uses perceptual hashing and duplicate detection[cite: 1].
+- [cite_start]**Logging & Storage**: Stores results with PII masking for security[cite: 1].
+- [cite_start]**Interfaces**: Provides both an HTTP API (`/parse`) and CLI/evaluation scripts[cite: 1].
 
-## Folder structure
+---
+
+## 2. Core Technology Stack
+- [cite_start]**Language**: Python [cite: 1]
+- [cite_start]**API Framework**: FastAPI [cite: 1]
+- [cite_start]**Data Modeling**: Pydantic v1 [cite: 1]
+- [cite_start]**AI/LLM**: `google.generativeai` (Gemini-2.5-flash) [cite: 1]
+- [cite_start]**Image/PDF Processing**: OpenCV, pdf2image [cite: 1]
+- [cite_start]**Persistence**: JSONL storage with PII masking [cite: 1]
+
+---
+
+## 3. Project Structure
+The project follows a modular package-based architecture:
 
 ```text
 .
-├─ src/
-│  └─ kyc_agent/
-│     ├─ api/            # FastAPI app (parse + benchmark)
-│     ├─ pipeline/       # agent orchestration + routing + validation
-│     ├─ ocr/            # PaddleOCR (primary) + optional fallbacks
-│     ├─ llm/            # Gemini client and prompts
-│     └─ eval/           # evaluation harness
-├─ data/
-│  ├─ raw/               # input dataset (do not commit PII)
-│  ├─ ground_truth.json  # GT for benchmarking (no images)
-│  ├─ results/           # JSONL outputs (gitignored)
-│  └─ artifacts/         # optional debug artifacts (gitignored)
-└─ app/                  # legacy benchmarking code (kept for reference)
+├── data/raw/               # Temporary storage for uploaded files
+├── scripts/                # Utility and execution scripts
+│   ├── run_api.ps1         # API startup script
+│   ├── parse_one.py        # Parse a single document via CLI
+│   ├── parse_folder.py     # Batch processing
+│   └── capture_ground_truth.py # Interactive tool for eval data
+├── src/kyc_agent/          # Main package root
+│   ├── api/                # FastAPI layer (main.py, models.py)
+│   ├── eval/               # Evaluation harness (scorer.py, run_eval.py)
+│   ├── llm/                # Gemini integration and prompts
+│   ├── pipeline/           # Core logic (agent.py, schemas.py, storage.py)
+│   ├── ocr/                # Legacy OCR modules (inactive)
+│   ├── validators.py       # ID and DOB validation logic
+│   └── confidence.py       # Confidence score utilities
+└── README.md
+
 ```
 
-## Prerequisites
+---
 
-- Python 3.10+ recommended (Windows supported)
-- A Google Gemini API key (cloud calls are enabled in this project)
+## 4. High-Level Architecture
 
-## Install
+The agent operates through a centralized orchestrator (`KYCAgent`) that manages the following runtime flow for the `/parse` endpoint:
 
-Create a virtual environment and install dependencies:
+1. 
+**Upload**: Client sends an image/PDF; the API saves it to `data/raw/`.
+
+
+2. 
+**Classification**: Gemini identifies the document as `AADHAAR_FRONT`, `AADHAAR_BACK`, or `PAN`.
+
+
+3. 
+**Extraction**: Gemini extracts fields (Name, DOB, ID Number, Address) into JSON.
+
+
+4. **Validation**:
+* 
+**Aadhaar**: Verhoeff checksum and 12-digit format validation.
+
+
+* 
+**PAN**: Strict regex (`AAAAA9999A`) matching.
+
+
+* 
+**DOB**: Normalization of various date formats, including year-only handling.
+
+
+
+
+5. 
+**Deduplication**: Perceptual hashing checks for duplicate submissions.
+
+
+6. 
+**Response**: Returns a flattened `PublicKYCFields` object to the user.
+
+
+
+---
+
+## 5. Setup & Installation
+
+### Prerequisites
+
+* Python 3.10+
+* Google Gemini API Key
+
+### Installation
+
+1. Clone the repository.
+2. Install dependencies:
+```bash
+pip install -r requirements.txt
+
+```
+
+
+3. Configure your environment:
+Create a `.env` file in the root directory and add:
+```env
+GOOGLE_API_KEY=your_gemini_api_key_here
+
+```
+
+
+
+---
+
+## 6. Usage
+
+### Running the API
+
+To start the FastAPI server:
 
 ```bash
-python -m venv .venv
-.\.venv\Scripts\activate
-python -m pip install -U pip setuptools wheel
-python -m pip install -r requirements.txt
-python -m pip install -e .
+./scripts/run_api.ps1
+
 ```
 
-### Legacy benchmarking dependencies (optional)
+Access the interactive docs at `http://localhost:8000/docs`.
 
-If you also want to run the legacy `/benchmark` endpoint (old `app/` extractors), install:
+### CLI Parsing
+
+To parse a single file:
 
 ```bash
-python -m pip install -r requirements-legacy-benchmark.txt
+python scripts/parse_one.py --path path/to/document.jpg
+
 ```
 
-### OCR engine (PaddleOCR)
+---
 
-The agent uses **PaddleOCR** as primary OCR. No separate installer is required; models download automatically on first run.
+## 7. Performance & Confidence Metrics
 
-If `paddlepaddle` installation fails due to wheel availability, use Python 3.10/3.11 (64-bit) and retry.
+The agent is designed to meet a **>95% field-level accuracy** requirement.
 
-## Configure
+### Confidence Policy
 
-Copy `.env.example` to `.env` and fill in values:
+* 
+**0.98**: Validated ID (Aadhaar/PAN passed checksum/regex).
+
+
+* 
+**0.90**: Strong LLM field extraction (no validation failure).
+
+
+* 
+**0.20**: Failed validation rules.
+
+
+* 
+**0.00**: Missing data.
+
+
+
+### Evaluation
+
+Run the evaluation harness to generate performance reports:
 
 ```bash
-copy .env.example .env
+python src/kyc_agent/eval/run_eval.py
+
 ```
 
-Required:
-- `GOOGLE_API_KEY`
+---
 
-Optional:
-- `KYC_AGENT_SAVE_ARTIFACTS=true` to save debug images to `data/artifacts/`
+## 8. Security & Compliance
 
-## Run the API
+* 
+**PII Masking**: Logging and storage modules automatically mask sensitive fields like Aadhaar and PAN numbers in public-facing logs.
 
-```bash
-python -m uvicorn kyc_agent.api.main:app --reload --host 127.0.0.1 --port 8000
+
+* 
+**Data Storage**: Full structured results are stored in JSONL format for internal auditing, stamped with timestamps and pipeline versions.
+
+
+
+---
+
+## 9. Future Improvements
+
+* Transition from heavy LLM reliance to hybrid OCR strategies.
+
+
+* Implement caching to reduce API latency and costs.
+
+
+* Expand supported document types beyond Aadhaar and PAN.
+
+
+* Expose `parse_multi` (Aadhaar front+back merging) via the API.
+
 ```
-
-Endpoints:
-- `GET /health` basic health check
-- `POST /parse` parse a single image/PDF into structured JSON
-- `POST /benchmark` run legacy-style benchmarking across multiple extractors (kept for regression)
-
-## Parse a document
-
-Example using curl (Windows PowerShell can use `curl.exe`):
-
-```bash
-curl -X POST "http://127.0.0.1:8000/parse" ^
-  -F "file=@path\\to\\aadhar_or_pan.jpg"
-```
-
-## Parse without running the API (CLI)
-
-Parse a single file:
-
-```bash
-python scripts/parse_one.py --input path\\to\\doc.jpg --save_jsonl
-```
-
-Batch parse a folder:
-
-```bash
-python scripts/parse_folder.py --input_dir data\\raw --glob \"*.jpg\"
-```
-
-## Evaluate (Aadhaar test set)
-
-If you have dataset images in `data/raw/` and ground truth in `data/ground_truth.json`:
-
-```bash
-python -m kyc_agent.eval.run_eval --images_dir data/raw --ground_truth data/ground_truth.json
-```
-
-The evaluator enforces:
-- **ID**: strict exact match (after normalization) + validity checks
-- **DOB**: semantic exact match after normalization to `DD-MM-YYYY`
-
-## Security / PII
-
-- Do **not** commit PII images to Git.
-- Logs mask Aadhaar/PAN by default.
-- The pipeline avoids logging raw OCR text by default.
-
-## Capturing PAN ground truth (when you build a dataset)
-
-This repo includes a simple CLI helper to build a future PAN test set:
-
-```bash
-python scripts/capture_ground_truth.py --image pan_01.jpg --out data/ground_truth_pan.json
-```
-
-

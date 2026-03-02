@@ -109,10 +109,13 @@ def normalize_dob_to_ddmmyyyy(text: str) -> Optional[str]:
 
     t = str(text).strip()
 
-    # Year-only explicit patterns
+    # Year-only explicit patterns (reject 1947 - UIDAI helpline number)
     m = re.search(r"\b(19\d{2}|20[0-2]\d)\b", t)
     if m and not re.search(r"\b\d{1,2}[-/\.]\d{1,2}[-/\.](19\d{2}|20[0-2]\d)\b", t):
-        return f"--/--/{m.group(1)}"
+        year = m.group(1)
+        if year == "1947":
+            return None
+        return f"--/--/{year}"
 
     # DMY
     m = re.search(r"\b(\d{1,2})[-/\.](\d{1,2})[-/\.](19\d{2}|20[0-2]\d)\b", t)
